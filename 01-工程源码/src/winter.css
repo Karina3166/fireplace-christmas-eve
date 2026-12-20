@@ -1,0 +1,149 @@
+html,body{background:#071638;font-family:SnowSerif,STSong,'Songti SC',SimSun,serif;color:#eef9ff}
+button{color:inherit;font-family:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:2px solid #defaff;outline-offset:4px}
+.aurora,#snow,#stage,.veil{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+.aurora{background:#071339 none center center/100% 100% no-repeat}
+@media(max-aspect-ratio:699/1000){.aurora{background-image:none}}
+.aurora::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 70% 90% at 50% 40%,#02082913 12%,#0107211a 62%,#03092278 96%),linear-gradient(0deg,#02062384,transparent 21%);}
+.veil{transition:opacity 1s;opacity:0;background:radial-gradient(ellipse,#030822ca,#04052162 75%);backdrop-filter:blur(3px)}
+body.scattered .veil{opacity:1}
+#stage{display:none;touch-action:none;pointer-events:auto;cursor:grab;z-index:1}
+body.tree-open #stage{display:block}
+#stage:active{cursor:grabbing}
+#snow{z-index:2}
+#treeUI{position:fixed;inset:0;z-index:12;display:none;pointer-events:none;}
+#treeUI.show{display:block;animation:hudIn 1s ease both}
+@keyframes hudIn{from{opacity:0}to{opacity:1}}
+#treeUI button{pointer-events:auto}
+#treeIntro{position:fixed;inset:0;z-index:19;display:none;background:none;cursor:pointer;border:none}
+#treeIntro.show{display:block}
+#treeIntroTip{position:absolute;right:26px;bottom:26px;font-size:12px;letter-spacing:.16em;text-shadow:0 1px 5px #001034}
+#treeDock,#backCard,#audioDock{
+  border-radius:40px;display:flex;align-items:center;
+  color:#f2fbff;background:linear-gradient(160deg,#26437996,#091a3dbd);
+  box-shadow:inset 0 1px 0 #c3ebff27,0 5px 24px #0104242e;
+  border:1px solid #beebff58;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)
+}
+#treeDock{padding:4px;pointer-events:auto;width:max-content;margin:0 auto}
+#treeDock button,#audioDock .abtn,#backCard{display:flex;align-items:center;gap:9px;
+  font-size:13px;letter-spacing:.12em;transition:background .2s;border-radius:50px;height:39px;padding:0 22px}
+#treeDock button,#audioDock .abtn{background:none;color:inherit;border:0}
+#treeDock button:hover,#audioDock .abtn:hover,#backCard:hover{background:#8abaff40}
+#treeDock button.on{color:#153271;background:linear-gradient(130deg,#fff,#8ef1ff)}
+#treeDock i,#audioDock i{width:1px;background:#d4f1ff3d;height:14px;display:block}
+#treeDock svg,#backCard svg,#audioDock svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linejoin:round;stroke-linecap:round}
+#backCard{position:absolute;left:24px;top:22px;padding:0 17px}
+#treeFoot{position:absolute;left:0;right:0;bottom:max(18px,env(safe-area-inset-bottom));text-align:center}
+#treeHint{display:block;font-size:12px;letter-spacing:.12em;text-shadow:0 1px 5px #001034,0 1px 12px #010729;
+  margin-top:11px;color:#f3fcff;line-height:18px}
+#audioDock{right:24px;top:22px;gap:0;padding:0 3px}
+#audioDock .abtn{padding:0 12px;height:38px}
+#audioDock .abtn.off{opacity:.54}
+#toast{background:#061939dc;border:1px solid #acdbff59;color:#f5fdff;bottom:118px;font-size:12px;line-height:1.6;text-align:center;max-width:90vw;width:max-content}
+#gestureCam{position:absolute;left:24px;bottom:36px;width:154px;opacity:0;transform:translateY(6px);transition:all .4s}
+#gestureCam.show{opacity:1;transform:none}
+#gCanvas{width:100%;height:auto;border-radius:12px;border:1px solid #a8e3ff9a;background:#030925;box-shadow:0 5px 34px #02112944}
+#gStat{margin-top:7px;font-size:11px;text-shadow:0 1px 6px #001439;text-align:center}
+.p3d{box-shadow:0 0 0 1.5px #fff9,0 0 13px #afdeff73,0 6px 23px #020b2233;cursor:pointer}
+.p3d,.p3d img{border-radius:5px}
+.p3d .wish{display:block;width:100%;aspect-ratio:1;background-image:none;background-size:303% 202%}
+#editor .ebox{background:linear-gradient(160deg,#172f5a,#071431);color:white}
+#editor .ebox *{border-color:#beebff41;color:#e4f6ff}
+#editor .ebtn.primary{color:#11295c;background:#d2f2ff}
+#editor .ebtn:hover,#editor .ek:hover{background:#5881a9;color:white}
+@media(max-width:650px),(max-height:540px){
+  #audioDock{right:13px;top:14px}
+  #audioDock .abtn{height:34px;padding:0 9px}
+  #backCard{left:13px;top:14px;padding:0 12px;height:36px;font-size:12px}
+  #treeDock button{padding:0 14px;gap:6px;font-size:13px}
+  #treeFoot{bottom:max(12px,env(safe-area-inset-bottom))}
+  #treeHint{font-size:11px;margin-top:8px}
+  #gestureCam{left:14px;top:68px;width:96px;bottom:auto}
+  #gStat{font-size:10px;line-height:1.6}
+  .ehead{padding:12px;gap:6px}.ehead b{letter-spacing:.06em}
+  .erow{gap:5px}.erow img{width:39px;height:34px}
+}
+@media(max-height:540px){
+  #treeDock button{height:32px;padding:0 11px}
+  #treeHint{display:none}
+  #treeFoot{bottom:7px}
+}
+
+body.tree-open .aurora::after{background:
+  radial-gradient(ellipse 25% 30% at 50% 13%,#04124380,transparent),
+  radial-gradient(ellipse 70% 90% at 50% 40%,#02082906 12%,#01072124 62%,#03092270 98%),
+  linear-gradient(0deg,#01082080,transparent 24%)}
+.aurora::before{
+  content:"";position:absolute;inset:0;background:
+  radial-gradient(ellipse 24% 2.5% at 26% 69%,#c8e9ff63,transparent),
+  radial-gradient(ellipse 28% 2.2% at 70% 70%,#aaccff56,transparent),
+  radial-gradient(ellipse 30% 4% at 91% 62%,#95b3fc4a,transparent),
+  radial-gradient(ellipse 24% 5% at 16% 62%,#aac6fc30,transparent);
+  animation:fog 26s ease-in-out infinite alternate
+}
+@keyframes fog{0%{opacity:.4;transform:translateX(-8%)}70%{opacity:.95}100%{opacity:.6;transform:translateX(9%)}}
+#treeUI,#toast,#editor,#treeIntroTip{font-family:"Microsoft YaHei UI",PingFang SC,"Microsoft YaHei",sans-serif}
+#treeDock button{font-size:14px}
+#treeHint{opacity:.96}
+body.tree-open .aurora{animation:polarNight 24s ease-in-out infinite alternate}
+@keyframes polarNight{from{filter:hue-rotate(-4deg)}to{filter:hue-rotate(9deg) brightness(1.08)}}
+@media(prefers-reduced-motion:reduce){.aurora::before,body.tree-open .aurora{animation:none}}
+
+#editor button:disabled{opacity:.35;cursor:default}
+.p3d{box-shadow:0 0 0 3px #def8ffbf,0 0 34px #afdeff88,0 6px 33px #020b2240}
+.p3d,.p3d img{border-radius:13px}
+@media(max-height:590px) and (min-width:600px){#treeFoot{left:auto;right:14px;bottom:14px}#treeDock button{padding:0 9px;font-size:12px}#treeDock{margin-left:auto;margin-right:0}#treeHint{display:none}}
+@media(max-width:365px){#treeDock button{padding:0 10px}}
+/* 平板和超宽屏为月亮保留接近圆形的比例 */
+@media(min-aspect-ratio:11/20) and (max-aspect-ratio:7/10){.aurora{background-size:100% 114%;background-position:50% 62%}}
+@media(min-aspect-ratio:7/10) and (max-aspect-ratio:6/5){.aurora{background-size:145% 100%;background-position:35% center}}
+@media(min-aspect-ratio:6/5) and (max-aspect-ratio:3/2){.aurora{background-size:120% 100%;background-position:44% center}}
+@media(min-aspect-ratio:2/1){.aurora{background-size:100% 115%;background-position:center 67%}}
+
+/* 藏蓝夜幕只覆盖贺卡与树，散开进入照片环时退回原有的极光冰湖 */
+#quietNight{position:fixed;inset:0;pointer-events:none;opacity:1;transition:opacity 1.5s ease;
+ background:
+  radial-gradient(ellipse 45% 60% at 50% 41%,#22467732,transparent),
+  radial-gradient(ellipse 83% 87% at 50% 48%,#04132af0,#050c1de5 64%,#010612fa);
+}
+body.tree-open #quietNight{background:radial-gradient(ellipse 35% 51% at 50% 43%,#19374c29,transparent),
+ radial-gradient(ellipse 90% 89% at 50% 58%,#040e1af9,#020a17f3 62%,#01040afa)}
+body.scattered #quietNight{opacity:0}
+body:not(.scattered) #snow{opacity:.42}
+body:not(.scattered) #treeDock,body:not(.scattered) #backCard,body:not(.scattered) #audioDock,#colorBtn{
+ color:#f8e7c3;background:linear-gradient(140deg,#1221359e,#09111db2);
+ border:1px solid #e6c48448;box-shadow:inset 0 1px 0 #f9dfac0a,0 4px 20px #0002
+}
+body:not(.scattered) #treeDock i,body:not(.scattered) #audioDock i{background:#e6c4842e}
+body:not(.scattered) #treeDock button:hover,body:not(.scattered) #audioDock button:hover,body:not(.scattered) #backCard:hover,#colorBtn:hover{background:#f1cf8f24}
+body:not(.scattered) #treeDock button.on{background:#f7dfb4;color:#141a26}
+body:not(.scattered) #treeHint{color:#d8d5c9;font-size:11.5px;letter-spacing:.17em}
+#colorBtn{position:absolute;right:128px;top:22px;height:40px;padding:0 16px;border-radius:28px;font-size:13px;letter-spacing:.10em;display:flex;gap:9px;align-items:center}
+#colorBtn i{height:14px;width:14px;display:block;border-radius:50%;background:radial-gradient(circle at 33% 22%,#ffffff,#7bddff 25%,#516dd2 61%,#b1ccff);box-shadow:0 0 8px #60c4fe8c}
+#colorBtn[aria-pressed=true] i{background:radial-gradient(circle at 33% 22%,white,#ffe7a8 29%,#c7863a 70%,#ffe4b4);box-shadow:0 0 8px #fddd9477}
+body.scattered #colorBtn{display:none}
+@media(max-width:650px),(max-height:540px){#colorBtn{right:107px;top:14px;height:36px;padding:0 13px}}
+@media(max-width:370px){#colorBtn span{display:none}#colorBtn{padding:0 10px}}
+
+/* 较矮的电脑窗口在树底与操作区之间保留空隙。 */
+@media (min-width:820px) and (prefers-reduced-motion:no-preference){
+ body:not(.scattered) #treeFoot:not(:has(#gestureBtn.on)) #treeHint::after{content:" · 点击树顶看星雨"}
+}
+@media (min-height:591px) and (max-height:780px) and (min-width:820px){
+ body:not(.scattered) #treeFoot{bottom:9px}
+ body:not(.scattered) #treeDock button{height:33px}
+ body:not(.scattered) #treeHint{margin-top:6px;line-height:16px}
+}
+
+#town,#skyRide{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;opacity:0}
+#town{background:radial-gradient(ellipse 30% 78% at 50% 53%,#020916d9 5%,#02091b94 56%,transparent 100%),
+ linear-gradient(180deg,#040b210e 30%,#0a12312e 62%,#02071c99 100%),radial-gradient(ellipse at bottom,#24537c,#060b22 77%);
+ }
+body.tree-open #town{opacity:var(--town,1)}
+body.tree-open #skyRide{opacity:1}
+body.scattered #skyRide{z-index:2;mix-blend-mode:screen}
+body.tree-open:not(.scattered) #snow{opacity:.78}
+body.tree-open .aurora{animation:none}
+body.scattered #quietNight{transition-duration:.55s}
+body.tree-open:not(.scattered) #treeDock{background:#071324c9}
+body.tree-open:not(.scattered) #treeHint{text-shadow:0 1px 5px #01030e,0 0 10px #01020c;color:#fff0cd}

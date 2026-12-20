@@ -1,0 +1,149 @@
+﻿<!doctype html>
+<meta charset="utf-8">
+<title>hand-core 骨架判定单测</title>
+<body><pre id="o"></pre>
+<script>window.onerror = function(m,s,l,c){ var o=document.getElementById("o"); if(o) o.textContent += "ERR " + m + " @" + l + ":" + c + "\n"; };</script>
+<script src="../src/hand-core.js"></script>
+<script>
+function log(m) {
+  document.getElementById('o').textContent += m + "\n";
+}
+function ok(name, cond, extra) {
+  log((cond ? 'PASS ' : 'FAIL ') + name + (extra ? ' :: ' + extra : ''));
+}
+const ASP = 480 / 360;
+
+/* 造 21 个关键点：open=true 伸直，false 握拳 */
+function mkHand(open) {
+  const P = (x, y, z) => ({ x, y, z: z || 0 });
+  const lm = new Array(21);
+  lm[0] = P(0.50, 0.90);                                   // 手腕
+  // 拇指：1 CMC, 2 MCP, 3 IP, 4 TIP
+  if (open) { lm[1] = P(0.44,0.80); lm[2] = P(0.36,0.72); lm[3] = P(0.28,0.64); lm[4] = P(0.22,0.58); }
+  else      { lm[1] = P(0.45,0.82); lm[2] = P(0.42,0.74); lm[3] = P(0.41,0.70); lm[4] = P(0.40,0.66); }
+  const base = [[5,0.42],[9,0.50],[13,0.58],[17,0.66]];    // MCP
+  for (let f = 0; f < 4; f++) {
+    const [mcp, bx] = base[f];
+    lm[mcp] = P(bx, 0.62);
+    if (open) {
+      lm[mcp+1] = P(bx, 0.52); lm[mcp+2] = P(bx + 0.002, 0.44); lm[mcp+3] = P(bx + 0.004, 0.35);
+    } else {
+      lm[mcp+1] = P(bx, 0.60); lm[mcp+2] = P(bx, 0.66); lm[mcp+3] = P(bx, 0.70);
+    }
+  }
+  return lm;
+}
+
+const H = window.XmasHand;
+if (!H) { log('ABORT hand-core missing'); }
+else {
+  const open = H.analyze(mkHand(true), ASP);
+  const fist = H.analyze(mkHand(false), ASP);
+  ok('T1 张开手=5指', open.fingers === 5, 'fingers=' + open.fingers + ' ext=' + JSON.stringify(open.ext));
+  ok('T2 握拳=0指', fist.fingers === 0, 'fingers=' + fist.fingers + ' ext=' + JSON.stringify(fist.ext));
+
+  // T3 距离/远近不改变手指数（整体缩放）
+  function scale(lm, k) {
+    const out = lm.map(p => ({ x: 0.5 + (p.x - 0.5) * k, y: 0.62 + (p.y - 0.62) * k, z: p.z * k }));
+    return out;
+  }
+  const far = H.analyze(scale(mkHand(true), 0.55), ASP);
+  const near = H.analyze(scale(mkHand(true), 1.7), ASP);
+  ok('T3 远近不影响指头数', far.fingers === 5 && near.fingers === 5,
+     'far=' + far.fingers + ' near=' + near.fingers +
+     ' scaleFar=' + far.scale.toFixed(3) + ' scaleNear=' + near.scale.toFixed(3));
+
+  // T4 石头 → 布 触发
+  const M = H.Machine;
+  let m = new M(), evs = [];
+  let t = 0;
+  for (let i = 0; i < 4; i++) { t += 70; m.step(fist, t); }      // 握拳待命
+  for (let i = 0; i < 2; i++) { t += 70; evs = evs.concat(m.step(open, t)); }
+  ok('T4 握拳→张开 触发', evs.some(e => e.type === 'open'), 'events=' + JSON.stringify(evs));
+
+  // T5 只有 1 帧张开 → 不触发
+  let m2 = new M(), evs2 = [];
+  let t2 = 0;
+  for (let i = 0; i < 4; i++) { t2 += 70; m2.step(fist, t2); }
+  t2 += 70; evs2 = evs2.concat(m2.step(open, t2));
+  t2 += 70; evs2 = evs2.concat(m2.step(fist, t2));
+  ok('T5 单帧张开不触发', !evs2.some(e => e.type === 'open'), 'events=' + JSON.stringify(evs2));
+
+  // T6 一直张开（没有握拳）→ 不触发
+  let m3 = new M(), evs3 = [];
+  let t3 = 0;
+  for (let i = 0; i < 20; i++) { t3 += 70; evs3 = evs3.concat(m3.step(open, t3)); }
+  ok('T6 没有握拳不触发', !evs3.some(e => e.type === 'open'), 'events=' + JSON.stringify(evs3));
+
+  // T7 冷却：触发后马上再来一次，不重复
+  let m4 = new M(), evs4 = [];
+  let t4 = 0;
+  for (let i = 0; i < 4; i++) { t4 += 70; m4.step(fist, t4); }
+  for (let i = 0; i < 2; i++) { t4 += 70; evs4 = evs4.concat(m4.step(open, t4)); }
+  for (let i = 0; i < 4; i++) { t4 += 70; m4.step(fist, t4); }
+  for (let i = 0; i < 2; i++) { t4 += 70; evs4 = evs4.concat(m4.step(open, t4)); }   // 冷却期内
+  const opens = evs4.filter(e => e.type === 'open').length;
+  ok('T7 冷却期不重复触发', opens === 1, 'opens=' + opens);
+
+  // T8 手消失 → 状态清零，不会残留"已握拳"
+  let m5 = new M(), evs5 = [];
+  let t5 = 0;
+  for (let i = 0; i < 4; i++) { t5 += 70; m5.step(fist, t5); }
+  for (let i = 0; i < 3; i++) { t5 += 70; m5.step(null, t5); }       // 手离开画面
+  t5 += 70; m5.step(fist, t5);
+  for (let i = 0; i < 2; i++) { t5 += 70; evs5 = evs5.concat(m5.step(open, t5)); }
+  ok('T8 手离开后要重新握拳', !evs5.some(e => e.type === 'open'), 'events=' + JSON.stringify(evs5));
+
+  // ---- 捏合：手宽归一化 + 平滑 + 连续帧 + 自适应阈值 ----
+  function pinchHand(target) {
+    const lm = mkHand(true);
+    const w = Math.abs((lm[5].x - lm[2].x) * ASP);      // 手宽（像素/归一化混合已按 ASP 修正）
+    const d = Math.max(0.001, target * w);
+    lm[8] = { x: lm[4].x + d / ASP, y: lm[4].y, z: 0 }; // 让 (拇指尖-食指尖)/手宽 ≈ target
+    return lm;
+  }
+  const score = pinchHand(0.15);
+  const aScore = H.analyze(score, ASP).pinchScore;
+
+  const P = H.Pinch;
+  let p1 = new P(), acts = [];
+  let tp = 0;
+  const stepP = (s, n) => {
+    for (let k = 0; k < (n || 1); k++) {
+      tp += 70;
+      acts.push([s, p1.step(H.analyze(pinchHand(s), ASP), tp)]);
+    }
+  };
+  // 张开到 1.0，捏到 0.12，来回两轮
+  stepP(1.00, 3); stepP(0.90, 2);
+  stepP(0.30, 1); stepP(0.15, 3); stepP(0.10, 2);   // 捏
+  stepP(0.55, 2); stepP(0.95, 3);                    // 松开
+  stepP(0.20, 3); stepP(0.10, 3);                    // 再捏
+  const grabs = acts.filter(x => x[1] === 'grab').length;
+  ok('T9 捏合两次=两次抓取', grabs === 2,
+     'score≈' + aScore.toFixed(3) + ' grabs=' + grabs +
+     ' 阈值 on=' + p1.onT.toFixed(2) + ' off=' + p1.offT.toFixed(2) +
+     ' 区间 ' + p1.lo.toFixed(2) + '~' + p1.hi.toFixed(2));
+
+  // T10 手一直张开（含抖动）不误触发
+  let p2 = new P(), tq = 0, a2 = [];
+  for (let i = 0; i < 40; i++) {
+    tq += 70;
+    const s = 0.95 + (i % 3) * 0.02;
+    a2.push(p2.step(H.analyze(pinchHand(s), ASP), tq));
+  }
+  ok('T10 张开不误触发', a2.filter(x => x === 'grab').length === 0,
+     'grabs=' + a2.filter(x => x === 'grab').length +
+     ' on阈值=' + p2.onT.toFixed(2));
+
+  // T11 单帧过线不算数（连续帧确认）
+  let p3 = new P(), tx = 0, a3 = [];
+  const stepQ = (s) => { tx += 70; a3.push(p3.step(H.analyze(pinchHand(s), ASP), tx)); };
+  stepQ(1.00); stepQ(0.95);
+  stepQ(0.10);              // 只有一帧捏住
+  stepQ(0.95); stepQ(1.00);
+  ok('T11 单帧捏住不触发', a3.filter(x => x === 'grab').length === 0,
+     'grabs=' + a3.filter(x => x === 'grab').length);
+  log('DONE');
+}
+</script>

@@ -1,0 +1,36 @@
+壁炉边的平安夜 · 项目资料
+
+本文件夹整理的是目前最新的小屋版本，内含独立入口的星尘圣诞树。
+
+打开圣诞小屋.html
+  使用 Chrome 或 Edge 打开，即可体验网站。字体、音乐、录音音效、场景和手势模型均已内嵌。
+  手势功能需要浏览器允许摄像头访问。浏览器若限制本地文件摄像头权限，可在本文件夹运行
+  python -m http.server 8000，再访问 http://localhost:8000/。
+
+演示视频.mp4
+  已剪辑的 38 秒横屏演示，1920×1080、30 帧，带配乐和实录音效。
+
+01-工程源码
+  src 内含网页交互、小熊、实时物件、窗帘、雪橇和星尘树代码。
+  studio/Christmas.blend 是房间模型。studio 内同时保留建模脚本与网页渲染素材。
+  assets 内含字体、模型、24 段录音以及音效来源和许可信息。
+  dev/mp 内含手势识别依赖。photos 可放入个人照片。
+  详细修改与重建方法见该目录的 README.md。
+  在工程源码目录运行 python build-minimal.py，会生成 index.html 和圣诞贺卡.html。
+  初次构建完成后，可将生成的 HTML 复制到外层替换“打开圣诞小屋.html”。
+
+02-效果预览
+  小屋、礼盒、火车、小熊、贺卡、雪橇和星尘树的预览截图。
+
+03-视频制作
+  picture.mp4 是剪辑画面，mix.wav 是混音，cover.jpg 是视频封面。
+  capture.py 是浏览器录制与镜头脚本，mix.py 包含配乐、音效时间点与视频导出设置。
+  如需重新制作，在本文件夹运行
+    python -m pip install -r 03-视频制作/requirements.txt
+    python -m playwright install chromium
+    python 03-视频制作/capture.py
+    python 03-视频制作/mix.py
+  这会重新生成外层的演示视频.mp4。
+
+音效素材来源见 01-工程源码/assets/foley/SOURCES.md。
+项目网页背景音乐沿用原工程音乐。演示视频使用单独制作的轻钢琴配乐。

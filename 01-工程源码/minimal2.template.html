@@ -1,0 +1,951 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>星尘圣诞树 · 冬日来信</title>
+<style>
+  :root{
+    --gold:#d9b878;--cream:#f5ecdc;--paper:#f7efdd;--ink:#2b2118;--deep:#050b10;
+    --muted:#7d8d88;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:var(--deep);overflow:hidden;
+    font-family:"Noto Serif SC","Songti SC",Georgia,serif;color:#f3e7cf}
+  canvas{display:block}
+  button{font-family:inherit}
+  .hidden{display:none!important}
+
+  /* ===== 3D 照片环 ===== */
+  #photoLayer{position:fixed;inset:0;z-index:9;pointer-events:none;overflow:hidden;
+    perspective:1200px}
+  /* 图片标题仅在编辑器中显示 */
+  .p3d{position:absolute;left:0;top:0;transform-origin:0 0;
+    border-radius:3px;overflow:hidden;
+    will-change:transform,opacity;pointer-events:none;backface-visibility:hidden}
+  .p3d img{display:block;width:100%;height:auto;border-radius:3px;background:#101619}
+  .p3d.focus{pointer-events:auto;cursor:pointer}
+
+  /* ===== 照片编辑面板 ===== */
+  #editor{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;
+    background:rgba(3,8,11,.84);backdrop-filter:blur(8px)}
+  #editor.show{display:flex}
+  .ebox{width:min(560px,92vw);max-height:86vh;display:flex;flex-direction:column;
+    background:linear-gradient(180deg,#122026,#0a1216);
+    border:1px solid rgba(217,184,120,.32);border-radius:12px;overflow:hidden;
+    box-shadow:0 40px 110px rgba(0,0,0,.7)}
+  .ehead{display:flex;align-items:center;gap:9px;padding:15px 18px;
+    border-bottom:1px solid rgba(217,184,120,.16)}
+  .ehead b{font-weight:400;font-size:12.5px;letter-spacing:.26em;color:#e8d8b6;flex:1}
+  .ebtn{border:1px solid rgba(217,184,120,.38);background:transparent;color:#d8c8a6;
+    padding:7px 13px;border-radius:999px;font-size:11px;letter-spacing:.1em;cursor:pointer;
+    transition:all .2s;white-space:nowrap}
+  .ebtn:hover{border-color:rgba(217,184,120,.85);background:rgba(217,184,120,.12)}
+  .ebtn.primary{background:#5c4527;border-color:#5c4527;color:#f8eeda}
+  .ebtn.primary:hover{background:#6f5530}
+  .elist{flex:1;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+  .erow{display:flex;align-items:center;gap:10px;padding:6px;border-radius:8px;
+    background:rgba(255,255,255,.035);border:1px solid rgba(217,184,120,.1)}
+  .erow img{width:64px;height:46px;object-fit:cover;border-radius:5px;background:#0b1216;flex:none}
+  .erow .en{flex:1;font-size:11px;color:#c8d5cf;letter-spacing:.04em;
+    overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .erow .er i{font-style:normal;font-size:10px;color:#7f958d;margin-left:6px}
+  .erow .ek{width:27px;height:27px;border-radius:50%;border:1px solid rgba(217,184,120,.3);
+    background:transparent;color:#cfbfa0;cursor:pointer;font-size:11px;line-height:1;flex:none}
+  .erow .ek:hover{border-color:rgba(217,184,120,.9);color:#fff2d8}
+  .eempty{padding:36px 12px;text-align:center;font-size:11.5px;color:#7f958d;line-height:2}
+  .efoot{padding:11px 18px;border-top:1px solid rgba(217,184,120,.16);
+    display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+  .ebar{font-size:10px;color:#7a8f88;letter-spacing:.08em;padding:0 18px 10px;min-height:14px}
+  /* ===== 音频控制 ===== */
+  #audioDock{position:fixed;right:22px;top:20px;z-index:40;display:flex;gap:8px}
+  .abtn{width:40px;height:40px;border-radius:50%;border:1px solid rgba(217,184,120,.35);
+    background:rgba(10,20,22,.55);color:#e8d8b6;cursor:pointer;font-size:16px;
+    display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px);
+    transition:all .25s}
+  .abtn:hover{border-color:rgba(217,184,120,.7);background:rgba(217,184,120,.12)}
+  .abtn.off{opacity:.45}
+  #musicBtn{font-size:17px}
+  #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:50;
+    background:rgba(10,20,22,.85);border:1px solid rgba(217,184,120,.25);color:#e8d8b6;
+    padding:9px 18px;border-radius:999px;font-size:11px;letter-spacing:.12em;opacity:0;
+    pointer-events:none;transition:opacity .3s}
+  #toast.show{opacity:1}
+
+/*__letter.css__*/
+/*__winter.css__*/
+</style></head>
+<body>
+<audio id="bgm" loop preload="auto" src="__BGM_DATA__"></audio>
+<div class="aurora"></div><div id="quietNight" aria-hidden="true"></div><div class="veil"></div>
+<div id="town" aria-hidden="true"></div><canvas id="skyRide" aria-hidden="true"></canvas><canvas id="stage"></canvas><canvas id="snow" aria-hidden="true"></canvas>
+<!--__letter.html__-->
+
+<div id="treeUI">
+  <button id="backCard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H4m7-7-7 7 7 7"/></svg>返回小屋</button>
+  <button id="colorBtn" title="切换星尘色彩" aria-pressed="false"><i></i><span>冰蓝</span></button>
+  <div id="treeFoot">
+    <div id="treeDock">
+      <button id="gestureBtn" title="用摄像头手势控制" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12V7a1.55 1.55 0 0 1 3.1 0v4-7a1.55 1.55 0 1 1 3.1 0v7-8a1.55 1.55 0 0 1 3.1 0v8-6a1.55 1.55 0 0 1 3.1 0v9l1.7-2.7c1.3-2 3.6-.6 2.6 1.6L18 19a6.4 6.4 0 0 1-6 3c-4.1 0-7-2.9-7-7z"/></svg><span id="gestureText">手势</span></button>
+      <i></i>
+      <button id="scatterBtn" title="散开星尘，看照片"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4Q11 12 3 12Q11 12 11 21Q11 12 19 12Q11 12 11 4ZM19 2v6M16 5h6M4 17v4M2 19h4"/></svg><span id="scatterText">散开</span></button>
+      <i></i>
+      <button id="editorBtn" title="添加、删除、排序照片"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V6q0-2 2-2ZM3 17l6-6 5 5 3-3 4 4M14 9a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0-2.8 0"/></svg>照片</button>
+    </div>
+    <span id="treeHint">拖动旋转 · 滚轮缩放</span>
+  </div>
+  <div id="gestureCam">
+    <canvas id="gCanvas" width="296" height="222"></canvas>
+    <div id="gStat">等待摄像头</div>
+  </div>
+
+</div>
+<button id="treeIntro" aria-label="跳过圣诞树片头"><span id="treeIntroTip">点击跳过 →</span></button>
+<div id="photoLayer"></div>
+
+<!-- 照片编辑面板 -->
+<div id="editor">
+  <div class="ebox">
+    <div class="ehead"><b>照 片</b>
+      <button class="ebtn" id="eAdd">+ 添加</button>
+      <button class="ebtn primary" id="eDone">完成</button>
+    </div>
+    <div class="elist" id="eList"></div>
+    <div class="ebar" id="eBar"></div>
+    <div class="efoot">
+      <button class="ebtn" id="eReset">恢复预置照片</button>
+      <button class="ebtn" id="eClear">全部删除</button>
+    </div>
+  </div>
+</div>
+<input id="eFile" type="file" accept="image/*" multiple hidden>
+
+<!-- 音频 -->
+<div id="audioDock">
+  <button class="abtn" id="musicBtn" title="背景音乐开关" aria-label="背景音乐开关"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V5l11-2v12M9 9l11-2M9 17a3 2.5 0 1 1-6 0a3 2.5 0 1 1 6 0M20 15a3 2.5 0 1 1-6 0a3 2.5 0 1 1 6 0"/></svg></button><i></i>
+  <button class="abtn" id="muteBtn" title="交互音效开关" aria-label="交互音效开关"></button>
+</div>
+<div id="toast" role="status"></div>
+
+<script>/*__THREE_INLINE__*/</script>
+<script>/*__MP_INLINE__*/</script>
+<script type="text/plain" id="mp-wasm-loader">/*__MP_WASM_JS__*/</script>
+<script>/*__PHOTOS_INLINE__*/</script>
+<script>
+/* ================= 基础 ================= */
+const $ = id => document.getElementById(id);
+const TAU = Math.PI * 2;
+const rand = (a,b) => a + Math.random()*(b-a);
+const clamp = (v,a,b) => Math.min(b,Math.max(a,v));
+const canvasTex = (w,h,draw) => {
+  const c = document.createElement('canvas'); c.width=w; c.height=h;
+  draw(c.getContext('2d'),w,h);
+  const t = new THREE.CanvasTexture(c); t.needsUpdate = true; return t;
+};
+
+/* ================= 音频 ================= */
+const bgm = $('bgm');
+const DEFAULT_VOL = 0.4;
+let musicOn = true;try{musicOn=localStorage.getItem('xmas-music')!=='0'}catch(e){}
+let effectsOn=true;
+try{effectsOn=localStorage.getItem('xmas-effects')!=='0'}catch{}
+let effectsBus=null;
+bgm.volume = DEFAULT_VOL;
+bgm.muted = false;
+
+function syncAudioUI(){
+  $('musicBtn').classList.toggle('off', !musicOn);
+  $('musicBtn').setAttribute('aria-pressed',String(musicOn));
+  $('muteBtn').classList.toggle('off', !effectsOn);
+  $('muteBtn').innerHTML = !effectsOn ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 6 9H3v6h3l6 5zM16 9l6 6m-6 0 6-6"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 6 9H3v6h3l6 5zM16 9q3 3 0 6m3-9q6 6 0 12"/></svg>';
+  $('muteBtn').setAttribute('aria-pressed',String(effectsOn));
+}
+function applyAudio(){
+
+  if (musicOn){
+    bgm.play().catch(() => {});
+  } else {
+    bgm.pause();
+  }
+  syncAudioUI();
+}
+$('musicBtn').onclick = () => {
+  musicOn = !musicOn;
+  try{localStorage.setItem('xmas-music',musicOn?'1':'0')}catch(e){}
+  applyAudio();
+  toast(musicOn ? '背景音乐已开启' : '背景音乐已关闭');
+};
+$('muteBtn').onclick = () => {
+  effectsOn=!effectsOn;
+  try{localStorage.setItem('xmas-effects',effectsOn?'1':'0')}catch{}
+  if(!effectsOn&&effectsBus){effectsBus.disconnect();effectsBus=null}
+  syncAudioUI();
+  toast(effectsOn?'交互音效已开启':'交互音效已关闭');
+};
+syncAudioUI();
+
+let toastT = 0;
+function toast(msg){
+  const t = $('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => t.classList.remove('show'), 1600);
+}
+
+
+/*__letter.js__*/
+
+/*__adorn.js__*/
+/*__tree.js__*/
+function bindTreeInput(){
+  const c=renderer.domElement;
+  const pointers=new Map();
+  const pinchDist=()=>{const [a,b]=Array.from(pointers.values());return Math.hypot(a.x-b.x,a.y-b.y)};
+  let firstTouch=null;
+  const up=e=>{
+    if(firstTouch && e.pointerId===firstTouch.pointerId && e.type==='pointerup' &&
+       e.timeStamp-firstTouch.timeStamp<560 && Math.hypot(e.clientX-firstTouch.clientX,e.clientY-firstTouch.clientY)<9)
+      tapCrown(e.clientX,e.clientY);
+    firstTouch=null;pointers.delete(e.pointerId);dragging=false
+  };
+  addEventListener('pointerup',up);addEventListener('pointercancel',up);
+  c.addEventListener('pointerdown',e=>{
+    firstTouch=stage==='tree' && !pointers.size && !e.button ? e : null;
+    pointers.set(e.pointerId,e);dragging=true; lx=e.clientX; ly=e.clientY;
+  });
+  addEventListener('pointerup',()=>{
+    dragging=false;
+  });
+  addEventListener('pointermove',e=>{
+    if (stage === 'photo') pointerFocus = { x: e.clientX / innerWidth, y: e.clientY / innerHeight };
+    if (!dragging) return;
+    if(firstTouch && Math.hypot(e.clientX-firstTouch.clientX,e.clientY-firstTouch.clientY)>9)firstTouch=null;
+    if(pointers.size===2&&pointers.has(e.pointerId)){
+      const prev=pinchDist();pointers.set(e.pointerId,e);
+      const delta=prev/Math.max(4,pinchDist());
+      if(stage==='tree')camRT=camR=clamp(camR*delta,9,19);
+      else RING_R.photo=clamp(RING_R.photo/delta,3.2,7.4);
+      return;
+    }
+    if(pointers.has(e.pointerId))pointers.set(e.pointerId,e);
+    if (stage==='photo'){                       // 照片态：拖动 = 拨动照片环
+      ringKick += (e.clientX - lx) * .02;
+      lx=e.clientX; ly=e.clientY;
+      return;
+    }
+    yawOff += (e.clientX-lx)*.004;
+    pitchOff = Math.max(-2.2, Math.min(3.2, pitchOff + (e.clientY-ly)*.012));
+    lx=e.clientX; ly=e.clientY;
+  });
+  c.addEventListener('wheel',e=>{
+    e.preventDefault();
+    if (stage==='photo'){                       // 照片态：滚轮 = 环半径
+      RING_R.photo = Math.max(3.2, Math.min(7.4, RING_R.photo - e.deltaY * .0025));
+      return;
+    }
+    camR = Math.max(9, Math.min(19, camR + e.deltaY*.01));
+    camRT = camR;
+  },{passive:false});
+}
+/* ================= 照片：3D 环绕树漂浮 ================= */
+const CARD_W = 528, REF_DIST = 13.6, MAX_PHOTOS = 24;
+const RING_R = { tree: 5.7, photo: 4.6 };
+const TREE_CY = 4.3;
+const PRESET = (window.__PHOTOS && window.__PHOTOS.length) ? window.__PHOTOS.slice() : [];
+
+let photos = [];                  // [{id,name,src}]  用户照片
+let cards = [];                   // DOM 卡片
+let ringAngle = 0, ringSpin = 0, ringKick = 0, ringRadius = RING_R.tree;
+let focusX = -1, focusY = -1, focusHold = 0;
+let pointerFocus = null;
+let photoHidden = true;                  // 树阶段不摆照片，散开后才出现
+let heldIdx = -1;                        // 抓在手里（居中放大）的那张
+let photoCursor = 0;                      // 捏合轮换的下一个下标
+const _pv = new THREE.Vector3();
+
+
+const WINTER_ALBUM=Array.from({length:6},(_,i)=>({tile:i,name:['平安','喜乐','团圆','如愿','温暖','相伴'][i]}));
+/* ---- 存储：优先 IndexedDB，失败退回 localStorage ---- */
+function storeOpen(){
+  return new Promise((res, rej) => {
+    try {
+      const r = indexedDB.open('xmas-photos', 1);
+      r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains('kv')) r.result.createObjectStore('kv'); };
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error || new Error('idb'));
+    } catch (e) { rej(e); }
+  });
+}
+async function storeGet(){
+  try {
+    const db = await storeOpen();
+    return await new Promise((res, rej) => {
+      const q = db.transaction('kv', 'readonly').objectStore('kv').get('all');
+      q.onsuccess = () => res(q.result || null);
+      q.onerror = () => rej(q.error);
+    });
+  } catch (e) {
+    try { return localStorage.getItem('xmas-photos'); } catch (_) { return null; }
+  }
+}
+async function storeSet(list){
+  const json = JSON.stringify(list);
+  try {
+    const db = await storeOpen();
+    await new Promise((res, rej) => {
+      const t = db.transaction('kv', 'readwrite');
+      t.objectStore('kv').put(json, 'all');
+      t.oncomplete = () => res(true);
+      t.onerror = () => rej(t.error);
+      t.onabort = () => rej(t.error);
+    });
+    return true;
+  } catch (e) {
+    try { localStorage.setItem('xmas-photos', json); return true; } catch (_) { return false; }
+  }
+}
+
+async function persist(){
+  const ok = await storeSet(photos);
+  updateBar(ok);
+  return ok;
+}
+
+/* ---- 卡片 ---- */
+function rebuildCards(){
+  const layer = $('photoLayer');
+  layer.innerHTML = '';
+  cards = [];
+  const list = photos.length ? photos : WINTER_ALBUM;
+  $('eReset').hidden = !PRESET.length;
+  $('eClear').disabled = !photos.length;
+  heldIdx = -1;
+  photoCursor = 0;
+  for (let i = 0; i < list.length; i++){
+    const p = list[i];
+    const el = document.createElement('div');
+    el.className = 'p3d';
+    el.style.width = CARD_W + 'px';
+    el.style.opacity = '0';
+    const img = document.createElement('img');
+    img.alt = '';
+    if(p.tile!=null){
+      const tile=document.createElement('div');
+      tile.className='wish';tile.textContent=['❄','✧','☽','✴','☀','♡'][i]+' '+p.name;tile.style.backgroundColor=['#27455d','#9d3329','#224544','#834033','#9a5e2c','#523651'][i];tile.setAttribute('role','img');tile.setAttribute('aria-label',p.name);
+      tile.style.backgroundPosition=(.25+49.75*(p.tile%3))+'% '+(.5+99*Math.floor(p.tile/3))+'%';
+      el.appendChild(tile);
+    }else img.src=p.src;
+    if(p.tile==null)el.appendChild(img);
+    layer.appendChild(el);
+    const c = { el, img, w: 0, h: 0, fx: 0, cur: null,
+      ang: i * Math.PI * 2 / list.length,
+      y: ((i % 3) - 1) * 1.2 };
+    img.addEventListener('load', () => { c.w = el.offsetWidth; c.h = el.offsetHeight; });
+    el.addEventListener('click', () => toggleHold(i));      // 鼠标兜底：点一下抓出来/放回去
+    cards.push(c);
+  }
+  requestAnimationFrame(() => { for (const c of cards){ c.w = c.el.offsetWidth; c.h = c.el.offsetHeight; } });
+}
+
+function updateFocus(dt){
+  const now = performance.now();
+  if (gesture && gesture.last && gesture.last.present){
+    focusX = 1 - gesture.last.x;          // 预览是镜像的，焦点也跟着镜像
+    focusY = gesture.last.y;
+    focusHold = now + 900;
+  } else if (now > focusHold){
+    if (stage === 'photo' && pointerFocus){ focusX = pointerFocus.x; focusY = pointerFocus.y; }
+    else { focusX = -1; focusY = -1; }
+  }
+}
+
+function updateCards(dt){
+  if (!cards.length || !camera) return;
+  const W = innerWidth, H = innerHeight;
+  const inPhoto = stage === 'photo';
+  ringSpin += ((inPhoto ? .10 : .17) - ringSpin) * Math.min(1, dt * 2);
+  ringAngle += ringSpin * dt + ringKick * dt;
+  ringKick *= Math.pow(.08, dt);
+  ringRadius += ((inPhoto ? RING_R.photo : RING_R.tree) - ringRadius) * Math.min(1, dt * 2.2);
+
+  /* 照片只在「散开」之后出现 */
+  const reveal = inPhoto ? clamp((scat - .43) / .48, 0, 1) : 0;
+  if (reveal <= 0.002){
+    if (!photoHidden){
+      for (let i = 0; i < cards.length; i++){ cards[i].el.style.opacity = '0'; cards[i].el.style.pointerEvents = 'none'; }
+      photoHidden = true;
+    }
+    return;
+  }
+  if (photoHidden){ photoHidden = false; ringAngle = 0; }
+
+  const globalOp = reveal;
+  const sizeK = clamp(Math.min(W/820,H/650),.55,1.31)*132/CARD_W;
+  const k = Math.min(1, dt * 9);
+  const dim = heldIdx >= 0 ? 0.18 : 1;
+  const FLIGHT = 0.42;                       // 抓起 / 放回的飞行时长（秒）
+
+  for (let i = 0; i < cards.length; i++){
+    const c = cards[i];
+    const isHeld = (heldIdx === i);
+    let tx, ty, ts, to, z = 0, focus = false;
+
+    if (isHeld){
+      /* 拿在手里：钉在屏幕正中 */
+      const fit = Math.min(W * (W<640?.82:.53) / Math.max(1, c.w), H * 0.59 / Math.max(1, c.h));
+      tx = W / 2; ty = H / 2; ts = fit; to = 1; z = 9000;
+      c.fx = 0;
+    } else {
+      const a = c.ang + ringAngle + .56;
+      _pv.set(Math.cos(a) * ringRadius * clamp(camera.aspect*1.14,.48,1),
+              TREE_CY - Math.sin(a + orbitA + yawOff)*(W < 620 ? 2.92 : 1.83) + c.y*.15 + Math.sin(ringAngle * 1.4 + i * 1.7) * .17,
+              Math.sin(a) * ringRadius * clamp(camera.aspect*1.14,.48,1));
+      const dist = camera.position.distanceTo(_pv);
+      _pv.project(camera);
+      if (_pv.z > 1 || _pv.z < -1 || dist > 36){
+        /* 只藏起来，保留 cur：再次出现时才有起点可插值，不会瞬移 */
+        c.el.style.opacity = '0'; c.vis = false;
+        continue;
+      }
+      c.vis = true;
+      const sx = (_pv.x * .5 + .5) * W;
+      const sy = (-_pv.y * .5 + .5) * H;
+
+      let fx = 0;
+      if (focusX >= 0 && heldIdx < 0){
+        const d = Math.hypot(sx - focusX * W, sy - focusY * H);
+        fx = clamp(1 - d / 300, 0, 1);
+        fx *= fx;
+      }
+      c.fx += (fx - c.fx) * Math.min(1, dt * 8);
+
+      tx = sx; ty = sy;
+      ts = (REF_DIST / Math.max(5, dist)) * sizeK * (1 + .62 * c.fx);
+      to = Math.min(1, clamp(1.9 - dist / 16, .42, 1) * globalOp * dim + .5 * c.fx);
+      z = Math.round(2000 - dist * 20 + (c.fx || 0) * 900);
+      focus = (c.fx || 0) > .5;
+    }
+
+    if (!c.cur) c.cur = { x: tx, y: ty, s: ts, o: 0 };
+
+    if (c.flight){
+      c.flight.t += dt / FLIGHT;
+      const raw = Math.min(1, c.flight.t);
+      const e = raw < .5 ? 2 * raw * raw : 1 - Math.pow(-2 * raw + 2, 2) / 2;   // easeInOutCubic
+      const f = c.flight.from;
+      c.cur.x = f.x + (tx - f.x) * e;
+      c.cur.y = f.y + (ty - f.y) * e;
+      c.cur.s = f.s + (ts - f.s) * e;
+      c.cur.o = f.o + (to - f.o) * e;
+      if (raw >= 1) c.flight = null;
+    } else {
+      c.cur.x += (tx - c.cur.x) * k;
+      c.cur.y += (ty - c.cur.y) * k;
+      c.cur.s += (ts - c.cur.s) * k;
+      c.cur.o += (to - c.cur.o) * k;
+    }
+
+    c.el.style.zIndex = String(isHeld ? 9000 : z);
+    c.el.classList.toggle('focus', focus);
+    c.el.style.pointerEvents = inPhoto ? 'auto' : 'none';
+    if (c.w){
+      c.el.style.transform = 'translate3d(' + (c.cur.x - c.w * c.cur.s / 2).toFixed(1) + 'px,' +
+        (c.cur.y - c.h * c.cur.s / 2).toFixed(1) + 'px,0) scale(' + c.cur.s.toFixed(3) + ')';
+      c.el.style.opacity = c.cur.o.toFixed(3);
+    }
+  }
+}
+/* ---- 抓取 / 放回 ---- */
+function nearestCard(){
+  let best = -1, bv = 0;
+  for (let i = 0; i < cards.length; i++){
+    if ((cards[i].fx || 0) > bv){ bv = cards[i].fx; best = i; }
+  }
+  if (bv > 0.05) return best;
+  /* 手边没有明显靠近的照片时，拿「最靠前（屏幕最大）」的那张：
+     否则手在画面中间一捏，什么都不会发生 —— 这正是「捏了没反应」的主因 */
+  let bi = -1, bs = 0;
+  for (let i = 0; i < cards.length; i++){
+    const s = cards[i].cur ? cards[i].cur.s : 0;
+    if (s > bs){ bs = s; bi = i; }
+  }
+  return bi;
+}
+
+/* 捏住 = 拿出来看；松手 = 自动放回（按住式，不用再捏一次） */
+function startFlight(c){
+  if (!c || !c.cur) return;
+  c.flight = { t: 0, from: { x: c.cur.x, y: c.cur.y, s: c.cur.s, o: c.cur.o } };
+}
+
+function holdCard(idx){
+  if (stage !== 'photo') return;
+  if (typeof idx !== 'number' || idx < 0) idx = nearestCard();
+  if (idx < 0 || heldIdx === idx) return;
+  heldIdx = idx;
+  startFlight(cards[idx]);
+  toast('再次轻触放回');
+}
+
+function releaseHold(){
+  if (heldIdx < 0) return;
+  const c = cards[heldIdx];
+  heldIdx = -1;
+  startFlight(c);          // 用 0.42 秒缓动飞回环上，不是瞬间归位
+}
+
+/* 手势用：捏一次 = 按顺序换下一张（不看手离哪张近） */
+function holdNext(){
+  if (stage !== 'photo' || !cards.length) return;
+  const n = cards.length;
+  const idx = photoCursor % n;
+  photoCursor = (idx + 1) % n;
+  if (heldIdx === idx && n === 1) return;      // 只有一张时不用重复飞
+  heldIdx = idx;
+  startFlight(cards[idx]);
+  toast('第 ' + (idx + 1) + '/' + n + ' 张 · 松手放回');
+}
+
+/* 鼠标/触屏兜底：点一下拿出来，再点一下放回 */
+function toggleHold(idx){
+  if (stage !== 'photo') return;
+  if (heldIdx >= 0){ releaseHold(); return; }
+  holdCard(idx);
+}
+/* ---- 开关 ---- */
+function scatterOut(){
+  if (stage === 'photo') return;
+  stage = 'photo';document.body.classList.add('scattered');
+  stageLockUntil = performance.now() + 960;
+  scatTarget = 1;
+  camRT = 15.2;
+  $('treeUI').classList.add('photo');
+  $('scatterText').textContent = '收回';
+  $('treeHint').textContent = gesture?'横扫旋转 · 捏住看照片，松手放回':'左右拖动照片环 · 轻触照片放大';
+  skyRide.cancel();
+}
+
+function photoBack(){
+  if (stage !== 'photo') return;
+  stage = 'tree';document.body.classList.remove('scattered');
+  releaseHold();
+  stageLockUntil = performance.now() + 1900;
+  scatTarget = 0;
+  camRT = 13.6;
+  $('treeUI').classList.remove('photo');
+  $('scatterText').textContent = '散开';
+  $('treeHint').textContent = gesture
+    ? '移动手掌转树 · 握拳再张开散开'
+    : '拖动旋转 · 滚轮缩放';
+  toast('星尘收回');
+}
+
+/* ================= 照片编辑面板 ================= */
+function updateBar(ok){
+  const total = photos.reduce((s, p) => s + (p.src ? p.src.length : 0), 0);
+  $('eBar').textContent = photos.length
+    ? (photos.length + ' 张 · ' + (total / 1048576).toFixed(1) + ' MB' +
+       (ok === false ? ' · 存不下了，删几张或换小图' : ''))
+    : '';
+}
+
+function mkBtn(txt, title, fn){
+  const b = document.createElement('button');
+  b.className = 'ek';
+  b.textContent = txt;
+  b.title = title;
+  b.onclick = fn;
+  return b;
+}
+
+function renderEditor(){
+  $('eClear').disabled=!photos.length;
+  const list = $('eList');
+  list.innerHTML = '';
+  if (!photos.length){
+    const d = document.createElement('div');
+    d.className = 'eempty';
+    d.textContent = '当前展示 6 张冬日插画。添加照片后，照片环会换成你的相册。';
+    list.appendChild(d);
+  } else {
+    photos.forEach((p, i) => {
+      const row = document.createElement('div');
+      row.className = 'erow';
+      const im = document.createElement('img');
+      im.src = p.src;
+      im.alt = '';
+      const en = document.createElement('div');
+      en.className = 'en';
+      en.textContent = p.name || ('照片 ' + (i + 1));
+      row.appendChild(im);
+      row.appendChild(en);
+      row.appendChild(mkBtn('↑', '上移', () => movePhoto(i, -1)));
+      row.appendChild(mkBtn('↓', '下移', () => movePhoto(i, 1)));
+      row.appendChild(mkBtn('✕', '删除', () => delPhoto(i)));
+      list.appendChild(row);
+    });
+  }
+  updateBar(true);
+}
+
+async function saveAndRender(){
+  await persist();
+  rebuildCards();
+  renderEditor();
+}
+
+async function movePhoto(i, d){
+  const j = i + d;
+  if (j < 0 || j >= photos.length) return;
+  const t = photos[i]; photos[i] = photos[j]; photos[j] = t;
+  await saveAndRender();
+}
+
+async function delPhoto(i){
+  photos.splice(i, 1);
+  await saveAndRender();
+  toast('已删除 1 张');
+}
+
+function loadImage(src){
+  return new Promise((res, rej) => {
+    const im = new Image();
+    im.onload = () => res(im);
+    im.onerror = rej;
+    im.src = src;
+  });
+}
+
+async function shrinkFile(file){
+  try {
+    const src = await new Promise((res, rej) => {
+      const fr = new FileReader();
+      fr.onload = () => res(fr.result);
+      fr.onerror = rej;
+      fr.readAsDataURL(file);
+    });
+    const im = await loadImage(src);
+    const max = 1400;
+    const k = Math.min(1, max / Math.max(im.width, im.height));
+    const cv = document.createElement('canvas');
+    cv.width = Math.max(1, Math.round(im.width * k));
+    cv.height = Math.max(1, Math.round(im.height * k));
+    cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+    return {
+      id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      name: (file.name || '').replace(/\.[^.]+$/, '').slice(0, 24),
+      src: cv.toDataURL('image/jpeg', .82)
+    };
+  } catch (e) {
+    toast('这张读不了：' + (file.name || ''));
+    return null;
+  }
+}
+
+function openEditor(){
+  renderEditor();
+  $('editor').classList.add('show');
+}
+function closeEditor(){
+  $('editor').classList.remove('show');
+}
+
+$('editorBtn').onclick = openEditor;
+$('eDone').onclick = closeEditor;
+$('eAdd').onclick = () => $('eFile').click();
+$('eFile').onchange = async e => {
+  const files = Array.from(e.target.files || []);
+  e.target.value = '';
+  if (!files.length) return;
+  let added = 0;
+  for (const f of files){
+    if (photos.length >= MAX_PHOTOS){ toast('最多 ' + MAX_PHOTOS + ' 张'); break; }
+    const item = await shrinkFile(f);
+    if (item){ photos.push(item); added++; }
+  }
+  if (added){
+    const ok = await persist();
+    if (!ok) { photos.splice(photos.length - added, added); toast('存不下，图太大或太多'); }
+    rebuildCards();
+    renderEditor();
+    if (ok) toast('已添加 ' + added + ' 张');
+  }
+};
+$('eReset').onclick = async () => {
+  if (!PRESET.length) return;
+  photos = PRESET.slice();
+  await saveAndRender();
+  toast('已恢复预置照片');
+};
+$('eClear').onclick = async () => {
+  if (!photos.length) return;
+  photos = [];
+  await saveAndRender();
+  toast('照片已清空');
+};
+addEventListener('keydown', e => {
+  if (e.key === 'Escape' && $('editor').classList.contains('show')){ e.stopImmediatePropagation();closeEditor(); }
+});
+
+async function loadPhotos(){
+  let stored = await storeGet();
+  if (stored){
+    try { stored = JSON.parse(stored); } catch (e) { stored = null; }
+  }
+  photos = Array.isArray(stored) && stored.length ? stored : PRESET.slice();
+  rebuildCards();
+  updateBar(true);
+}
+
+
+
+/* ================= 手势：MediaPipe 手部骨架（模型内联，离线可用） ================= */
+const INV_W = 480, INV_H = 360;          // 送进模型的画面尺寸
+const G_YAW = 3.1, G_PITCH = 4.5;        // 手掌位移 → 镜头增益
+const HAND_LINK = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],
+                   [10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],
+                   [18,19],[19,20],[0,17]];
+let gesture = null, cameraRequest=0, requesting=false;
+
+function drawHud(a){
+  const g = gesture; if (!g) return;
+  const w = g.hud.width, h = g.hud.height, c = g.hctx;
+  c.save();
+  c.setTransform(-1, 0, 0, 1, w, 0);
+  c.globalAlpha = .8;
+  try { c.drawImage(g.video, 0, 0, w, h); } catch (e) {}
+  c.restore();
+  c.globalAlpha = 1;
+
+  if (a && a.lm){
+    c.strokeStyle = 'rgba(150,232,255,.8)';
+    c.lineWidth = 1.3;
+    for (let i = 0; i < HAND_LINK.length; i++){
+      const p = a.lm[HAND_LINK[i][0]], q = a.lm[HAND_LINK[i][1]];
+      c.beginPath();
+      c.moveTo((1 - p.x) * w, p.y * h);
+      c.lineTo((1 - q.x) * w, q.y * h);
+      c.stroke();
+    }
+    for (let i = 0; i < a.lm.length; i++){
+      const p = a.lm[i];
+      c.fillStyle = 'rgba(255,235,190,.9)';
+      c.beginPath(); c.arc((1 - p.x) * w, p.y * h, 1.6, 0, TAU); c.fill();
+    }
+    c.fillStyle = 'rgba(255,214,140,1)';
+    const tips = [4, 8, 12, 16, 20];
+    for (let i = 0; i < tips.length; i++){
+      const p = a.lm[tips[i]];
+      c.beginPath(); c.arc((1 - p.x) * w, p.y * h, 3, 0, TAU); c.fill();
+    }
+  }
+
+  c.font = '10px system-ui,sans-serif';
+  c.textAlign = 'right';
+  c.fillStyle = a ? 'rgba(150,232,255,.9)' : 'rgba(255,255,255,.45)';
+  c.fillText(a ? (a.fingers + ' 指 · ' + (a.fingers >= 4 ? '张开' : a.fingers <= 1 ? '握拳' : '中间'))
+               : '没检测到手', w - 8, 14);
+
+  const pinchTxt = (a && g.pinch && typeof g.pinch.s === 'number')
+      ? ' · 捏 ' + g.pinch.s.toFixed(2) + '/' + g.pinch.onT.toFixed(2) : '';
+  const label = a
+    ? (a.fingers <= 1 ? (stage==='photo'?'握拳 · 张开手掌收回':'握拳 · 张开手掌散开') : '张开 ' + a.fingers + ' 指') + pinchTxt
+    : '把手放进镜头';
+  if (g.stat !== label){
+    g.stat = label;
+    const el = $('gStat');
+    el.textContent = label;
+    el.className = a ? 'on' : '';
+  }
+}
+
+function applyHand(a, evs){
+  const g = gesture; if (!g) return;
+  const now = performance.now();
+
+  for (let i = 0; i < evs.length; i++){
+    if (evs[i].type === 'open'){
+      if (now < stageLockUntil) continue;
+      if (stage === 'tree') scatterOut(); else photoBack();
+    }
+  }
+
+  if (!a){
+    g.emx = undefined; g.emy = undefined; g.swipeX = null;
+    releaseHold();                 // 手从画面里消失，就当松手
+    return;
+  }
+
+  /* 手掌中心（镜像后）→ 平滑 → 每帧位移 */
+  const mx = 1 - a.cx, my = a.cy;
+  if (g.emx === undefined){ g.emx = mx; g.emy = my; }
+  const px = g.emx, py = g.emy;
+  g.emx += (mx - g.emx) * 0.4;
+  g.emy += (my - g.emy) * 0.4;
+  const dx = g.emx - px, dy = g.emy - py;
+
+  if (stage === 'tree'){
+    if (Math.abs(dx) > 0.0008) yawOff += dx * G_YAW;
+    if (Math.abs(dy) > 0.0008) pitchOff = clamp(pitchOff + dy * G_PITCH, -2.2, 3.2);
+    const prox = clamp((a.scale - 0.07) / 0.13, 0, 1);   // 掌长（归一化）→ 远近
+    camRT = clamp(17.2 - prox * 5.6, 11, 17.2);
+  }
+
+  /* 快速横扫 → 照片环转一格 */
+  if (g.swipeX === null || now - g.swipeT > 340){ g.swipeT = now; g.swipeX = mx; }
+  else if (Math.abs(mx - g.swipeX) > 0.30 && now - g.swipeAt > 1400){
+    g.swipeAt = now;
+    ringKick += (mx > g.swipeX ? 1.9 : -1.9);
+    g.swipeT = now; g.swipeX = mx;
+  }
+}
+
+function stopGesture(quiet){
+  cameraRequest++;requesting=false; releaseHold(); $('gestureBtn').setAttribute('aria-pressed','false');
+  const g = gesture;
+  gesture = null;
+  if (g){
+    if (g.timer) clearInterval(g.timer);
+    if (g.stream) g.stream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
+    try { g.video.pause(); g.video.srcObject = null; } catch (e) {}
+  }
+  $('gestureCam').classList.remove('show');
+  $('gestureBtn').classList.remove('on');
+  $('gestureText').textContent = '手势';
+  $('gStat').textContent = '等待摄像头';
+  $('gStat').className = '';
+  $('treeHint').textContent = stage === 'photo'
+    ? '横扫旋转 · 捏住看照片，松手放回'
+    : '拖动旋转 · 滚轮缩放';
+  camRT = camR;
+  if(stage==='photo') $('treeHint').textContent='左右拖动照片环 · 轻触照片放大';
+  if (!quiet) toast('手势已关闭');
+}
+
+async function startGesture(){
+  if (gesture) return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    toast('这个浏览器不支持摄像头');
+    return;
+  }
+  $('gestureCam').classList.add('show');
+  $('gStat').textContent = '正在请求摄像头…';
+  $('gStat').className = 'on';
+
+  const ticket=++cameraRequest; requesting=true;
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' },
+      audio: false
+    });
+  } catch (err) {
+    if(ticket!==cameraRequest)return; requesting=false;
+    const n = err && err.name;
+    toast(n === 'NotAllowedError' ? '摄像头被拒绝了 · 仍可拖动旋转'
+        : n === 'NotFoundError' ? '没找到摄像头 · 仍可拖动旋转'
+        : '摄像头打不开 · 仍可拖动旋转');
+    $('gestureCam').classList.remove('show');
+    $('gStat').textContent = '等待摄像头';
+    $('gStat').className = '';
+    return;
+  }
+
+  if(ticket!==cameraRequest){stream.getTracks().forEach(t=>t.stop());return;}
+  const video = document.createElement('video');
+  video.srcObject = stream;
+  video.muted = true;
+  video.playsInline = true;
+  try { await video.play(); } catch (e) {}
+
+  if(ticket!==cameraRequest){stream.getTracks().forEach(t=>t.stop());return;}
+  requesting=false; $('gestureBtn').setAttribute('aria-pressed','true');
+  const inv = document.createElement('canvas');
+  inv.width = INV_W; inv.height = INV_H;
+  const ictx = inv.getContext('2d', { willReadFrequently: true });
+  const hud = $('gCanvas');
+  const hctx = hud.getContext('2d');
+
+  gesture = {
+    stream, video, inv, ictx, hud, hctx,
+    machine: new XmasHand.Machine(),
+    pinch: new XmasHand.Pinch(),
+    last: null, stat: '', lastTick: 0, paused: false, timer: 0,
+    emx: undefined, emy: undefined, swipeX: null, swipeT: 0, swipeAt: -1e9
+  };
+
+  $('gestureBtn').classList.add('on');
+  $('gestureText').textContent = '手势开';
+  $('treeHint').textContent = stage === 'photo'
+    ? '横扫旋转 · 捏住看照片，松手放回'
+    : '移动手掌转树 · 握拳再张开散开';
+
+  /* 模型是内联的，但解开要一两秒，所以只在开启手势时加载 */
+  $('gStat').textContent = '正在加载手部模型…';
+  try {
+    await XmasHandTrack.load();
+  } catch (err) {
+    if(ticket!==cameraRequest)return;
+    toast('手部模型加载失败：' + ((err && err.message) || '未知原因'));
+    stopGesture(true);
+    return;
+  }
+  if (!gesture || ticket!==cameraRequest) return;
+  toast('手势已开启 · 把手放进镜头');
+
+  const tick = () => {
+    const g = gesture;
+    if (!g || g.paused || document.hidden || $('editor').classList.contains('show')) return;
+    if (video.readyState < 2 || !video.videoWidth) return;
+    const now = performance.now();
+    try { g.ictx.drawImage(video, 0, 0, INV_W, INV_H); } catch (e) { return; }
+    const res = XmasHandTrack.detect(g.inv, now);
+    let a = null;
+    if (res && res.landmarks && res.landmarks.length){
+      const base = XmasHand.analyze(res.landmarks[0], INV_W / INV_H);
+      if (base){ a = base; a.present = true; a.x = base.cx; a.y = base.cy; a.lm = res.landmarks[0]; }
+    }
+    const evs = g.machine ? g.machine.step(a, now) : [];
+    if (g.pinch){
+      const pact = g.pinch.step(a, now);
+      if (pact === 'grab') holdNext();        // 捏一次换一张，顺序轮换
+      else if (pact === 'release') releaseHold();
+    }
+    g.last = a;
+    applyHand(a, evs);
+    drawHud(a);
+  };
+
+  if (video.requestVideoFrameCallback){
+    const onFrame = () => {
+      const g = gesture;
+      if (!g || ticket!==cameraRequest) return;
+      const now = performance.now();
+      if (now - g.lastTick > 70){ g.lastTick = now; tick(); }   // ~14fps，模型够用也不吃满 CPU
+      video.requestVideoFrameCallback(onFrame);
+    };
+    video.requestVideoFrameCallback(onFrame);
+  } else {
+    gesture.timer = setInterval(tick, 70);
+  }
+}
+
+$('gestureBtn').onclick = () => { (gesture || requesting) ? stopGesture() : startGesture(); };
+$('scatterBtn').onclick = () => { stage === 'photo' ? photoBack() : scatterOut(); };
+addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (treeIntroDone){ treeIntroDone(); return; }
+  if (stage === 'photo' && !$('editor').classList.contains('show')) photoBack();
+});
+addEventListener('beforeunload', () => stopGesture(true));
+document.addEventListener('visibilitychange', () => {
+  if (gesture) gesture.paused = document.hidden;
+});
+
+/* ================= 页面切换 ================= */
+
+
+/*__sleigh.js__*/
+/*__winter.js__*/
+</script>
+</body></html>
